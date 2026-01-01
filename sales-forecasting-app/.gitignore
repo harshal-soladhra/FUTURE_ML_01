@@ -1,0 +1,81 @@
+# =========================
+# Python
+# =========================
+__pycache__/
+*.py[cod]
+*$py.class
+*.pyo
+
+# Virtual environments
+venv/
+env/
+.venv/
+ENV/
+
+# =========================
+# Jupyter / Data Science
+# =========================
+.ipynb_checkpoints/
+*.ipynb_checkpoints
+
+# Data files (optional – keep if large/sensitive)
+*.csv
+*.xlsx
+*.xls
+*.parquet
+*.pkl
+*.joblib
+
+# =========================
+# Power BI
+# =========================
+*.pbix
+*.pbit
+*.pbids
+*.bim
+
+# =========================
+# Logs & temp files
+# =========================
+*.log
+*.tmp
+*.temp
+
+# =========================
+# OS-specific
+# =========================
+.DS_Store
+Thumbs.db
+desktop.ini
+
+# =========================
+# Node / Frontend (if using React/Vite)
+# =========================
+node_modules/
+dist/
+build/
+.cache/
+.vite/
+
+# =========================
+# Environment variables
+# =========================
+.env
+.env.local
+.env.production
+.env.development
+
+# =========================
+# IDEs / Editors
+# =========================
+.vscode/
+.idea/
+*.sublime-project
+*.sublime-workspace
+
+# =========================
+# Misc
+# =========================
+*.zip
+*.tar
+*.gz

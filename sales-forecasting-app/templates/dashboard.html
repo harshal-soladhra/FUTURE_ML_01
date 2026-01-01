@@ -1,0 +1,646 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Sales Forecasting Dashboard</title>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/3.9.1/chart.min.js"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+        }
+
+        .navbar {
+            background: rgba(255, 255, 255, 0.95);
+            backdrop-filter: blur(10px);
+            padding: 15px 30px;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .navbar h1 {
+            color: #667eea;
+            font-size: 1.8em;
+        }
+
+        .nav-links {
+            display: flex;
+            gap: 20px;
+        }
+
+        .nav-links a {
+            color: #333;
+            text-decoration: none;
+            padding: 10px 20px;
+            border-radius: 8px;
+            transition: all 0.3s;
+            font-weight: 500;
+        }
+
+        .nav-links a:hover, .nav-links a.active {
+            background: #667eea;
+            color: white;
+        }
+
+        .container {
+            max-width: 1600px;
+            margin: 0 auto;
+            padding: 30px;
+        }
+
+        .kpi-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+            gap: 25px;
+            margin-bottom: 30px;
+        }
+
+        .kpi-card {
+            background: white;
+            padding: 30px;
+            border-radius: 15px;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.1);
+            transition: transform 0.3s, box-shadow 0.3s;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .kpi-card::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 4px;
+            background: linear-gradient(90deg, #667eea, #764ba2);
+        }
+
+        .kpi-card:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 15px 40px rgba(0,0,0,0.15);
+        }
+
+        .kpi-icon {
+            font-size: 2.5em;
+            margin-bottom: 15px;
+            opacity: 0.8;
+        }
+
+        .kpi-label {
+            color: #666;
+            font-size: 0.95em;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            margin-bottom: 10px;
+        }
+
+        .kpi-value {
+            font-size: 2.5em;
+            font-weight: bold;
+            color: #667eea;
+            margin-bottom: 10px;
+        }
+
+        .kpi-change {
+            font-size: 0.95em;
+            display: flex;
+            align-items: center;
+            gap: 5px;
+        }
+
+        .positive { color: #10b981; }
+        .negative { color: #ef4444; }
+
+        .chart-section {
+            display: grid;
+            grid-template-columns: 2fr 1fr;
+            gap: 25px;
+            margin-bottom: 30px;
+        }
+
+        .chart-container {
+            background: white;
+            padding: 30px;
+            border-radius: 15px;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.1);
+        }
+
+        .chart-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 25px;
+        }
+
+        .chart-title {
+            font-size: 1.5em;
+            color: #333;
+            font-weight: 600;
+        }
+
+        .chart-subtitle {
+            color: #666;
+            font-size: 0.9em;
+            margin-top: 5px;
+        }
+
+        .bottom-section {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(400px, 1fr));
+            gap: 25px;
+            margin-bottom: 30px;
+        }
+
+        .table-container {
+            background: white;
+            padding: 30px;
+            border-radius: 15px;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.1);
+            overflow-x: auto;
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+        }
+
+        th {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            padding: 15px;
+            text-align: left;
+            font-weight: 600;
+        }
+
+        td {
+            padding: 12px 15px;
+            border-bottom: 1px solid #eee;
+        }
+
+        tr:hover {
+            background: #f8f9fa;
+        }
+
+        .loading {
+            text-align: center;
+            padding: 40px;
+            color: white;
+            font-size: 1.2em;
+        }
+
+        .spinner {
+            border: 4px solid rgba(255,255,255,0.3);
+            border-top: 4px solid white;
+            border-radius: 50%;
+            width: 50px;
+            height: 50px;
+            animation: spin 1s linear infinite;
+            margin: 0 auto 20px;
+        }
+
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+
+        .btn {
+            padding: 12px 24px;
+            border: none;
+            border-radius: 8px;
+            font-size: 1em;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s;
+        }
+
+        .btn-primary {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+        }
+
+        .btn-primary:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 5px 15px rgba(102, 126, 234, 0.4);
+        }
+
+        footer {
+            text-align: center;
+            color: white;
+            padding: 30px;
+            font-size: 0.9em;
+        }
+
+        @media (max-width: 1024px) {
+            .chart-section {
+                grid-template-columns: 1fr;
+            }
+        }
+
+        @media (max-width: 768px) {
+            .kpi-grid {
+                grid-template-columns: 1fr;
+            }
+            .bottom-section {
+                grid-template-columns: 1fr;
+            }
+        }
+    </style>
+</head>
+<body>
+    <nav class="navbar">
+        <h1><i class="fas fa-chart-line"></i> Sales Forecasting</h1>
+        <div class="nav-links">
+            <a href="/" class="active"><i class="fas fa-home"></i> Dashboard</a>
+            <a href="/forecast-page"><i class="fas fa-crystal-ball"></i> Forecast</a>
+            <a href="/analysis-page"><i class="fas fa-chart-bar"></i> Analysis</a>
+        </div>
+    </nav>
+
+    <div class="container">
+        <div id="loadingIndicator" class="loading">
+            <div class="spinner"></div>
+            <p>Loading dashboard data...</p>
+        </div>
+
+        <div id="dashboardContent" style="display: none;">
+            <!-- KPI Cards -->
+            <div class="kpi-grid">
+                <div class="kpi-card">
+                    <div class="kpi-icon">💰</div>
+                    <div class="kpi-label">Total Sales</div>
+                    <div class="kpi-value" id="totalSales">$0</div>
+                    <div class="kpi-change" id="salesChange">Loading...</div>
+                </div>
+
+                <div class="kpi-card">
+                    <div class="kpi-icon">📈</div>
+                    <div class="kpi-label">Total Profit</div>
+                    <div class="kpi-value" id="totalProfit">$0</div>
+                    <div class="kpi-change" id="profitMargin">Loading...</div>
+                </div>
+
+                <div class="kpi-card">
+                    <div class="kpi-icon">📦</div>
+                    <div class="kpi-label">Units Sold</div>
+                    <div class="kpi-value" id="totalQuantity">0</div>
+                    <div class="kpi-change" id="quantityInfo">Loading...</div>
+                </div>
+
+                <div class="kpi-card">
+                    <div class="kpi-icon">📊</div>
+                    <div class="kpi-label">Growth Rate</div>
+                    <div class="kpi-value" id="growthRate">0%</div>
+                    <div class="kpi-change" id="growthStatus">Loading...</div>
+                </div>
+
+                <div class="kpi-card">
+                    <div class="kpi-icon">🎯</div>
+                    <div class="kpi-label">Avg Monthly Sales</div>
+                    <div class="kpi-value" id="avgSales">$0</div>
+                    <div class="kpi-change" id="avgInfo">Loading...</div>
+                </div>
+
+                <div class="kpi-card">
+                    <div class="kpi-icon">🏆</div>
+                    <div class="kpi-label">Top Category</div>
+                    <div class="kpi-value" id="topCategory" style="font-size: 1.8em;">--</div>
+                    <div class="kpi-change" id="topCategorySales">Loading...</div>
+                </div>
+            </div>
+
+            <!-- Main Charts -->
+            <div class="chart-section">
+                <div class="chart-container">
+                    <div class="chart-header">
+                        <div>
+                            <div class="chart-title">Sales Trend Overview</div>
+                            <div class="chart-subtitle">Historical monthly performance with moving averages</div>
+                        </div>
+                    </div>
+                    <canvas id="salesTrendChart"></canvas>
+                </div>
+
+                <div class="chart-container">
+                    <div class="chart-header">
+                        <div class="chart-title">Sales Distribution</div>
+                    </div>
+                    <canvas id="salesProfitChart"></canvas>
+                </div>
+            </div>
+
+            <!-- Bottom Section -->
+            <div class="bottom-section">
+                <div class="chart-container">
+                    <div class="chart-header">
+                        <div class="chart-title">Category Performance</div>
+                    </div>
+                    <canvas id="categoryChart"></canvas>
+                </div>
+
+                <div class="chart-container">
+                    <div class="chart-header">
+                        <div class="chart-title">Regional Analysis</div>
+                    </div>
+                    <canvas id="regionChart"></canvas>
+                </div>
+            </div>
+
+            <!-- Performance Table -->
+            <div class="table-container">
+                <div class="chart-header">
+                    <div class="chart-title">Recent Monthly Performance</div>
+                    <button class="btn btn-primary" onclick="exportReport()">
+                        <i class="fas fa-download"></i> Export Report
+                    </button>
+                </div>
+                <table id="performanceTable">
+                    <thead>
+                        <tr>
+                            <th>Month</th>
+                            <th>Sales</th>
+                            <th>Profit</th>
+                            <th>Units</th>
+                            <th>Avg Discount</th>
+                        </tr>
+                    </thead>
+                    <tbody id="tableBody">
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+
+    <footer>
+        <p>© 2026 Sales Forecasting Dashboard | Built with Flask, Prophet & Chart.js</p>
+    </footer>
+
+    <script>
+        let charts = {};
+
+        // Load all data on page load
+        document.addEventListener('DOMContentLoaded', async function() {
+            try {
+                await Promise.all([
+                    loadDashboardStats(),
+                    loadHistoricalData(),
+                    loadCategoryData(),
+                    loadRegionData(),
+                    loadMonthlyPerformance()
+                ]);
+
+                document.getElementById('loadingIndicator').style.display = 'none';
+                document.getElementById('dashboardContent').style.display = 'block';
+            } catch (error) {
+                console.error('Error loading dashboard:', error);
+                alert('Error loading dashboard data. Please refresh the page.');
+            }
+        });
+
+        async function loadDashboardStats() {
+            const response = await fetch('/api/dashboard-stats');
+            const data = await response.json();
+
+            document.getElementById('totalSales').textContent = '$' + data.total_sales.toLocaleString();
+            document.getElementById('totalProfit').textContent = '$' + data.total_profit.toLocaleString();
+            document.getElementById('totalQuantity').textContent = data.total_quantity.toLocaleString();
+            document.getElementById('avgSales').textContent = '$' + data.avg_monthly_sales.toLocaleString();
+            
+            const growthRate = data.growth_rate;
+            document.getElementById('growthRate').textContent = growthRate.toFixed(1) + '%';
+            
+            const growthStatus = document.getElementById('growthStatus');
+            if (growthRate >= 0) {
+                growthStatus.innerHTML = '<i class="fas fa-arrow-up"></i> Growing';
+                growthStatus.className = 'kpi-change positive';
+            } else {
+                growthStatus.innerHTML = '<i class="fas fa-arrow-down"></i> Declining';
+                growthStatus.className = 'kpi-change negative';
+            }
+
+            document.getElementById('profitMargin').innerHTML = 
+                `<i class="fas fa-percentage"></i> ${data.profit_margin.toFixed(1)}% profit margin`;
+            
+            document.getElementById('salesChange').innerHTML = 
+                `<i class="fas fa-calendar"></i> ${data.data_points} months of data`;
+            
+            document.getElementById('quantityInfo').innerHTML = 
+                `<i class="fas fa-box"></i> ${Math.round(data.total_quantity / data.data_points).toLocaleString()} avg/month`;
+            
+            document.getElementById('avgInfo').innerHTML = 
+                `<i class="fas fa-chart-line"></i> Trending ${data.trend_direction}`;
+
+            document.getElementById('topCategory').textContent = data.top_category.name;
+            document.getElementById('topCategorySales').innerHTML = 
+                `<i class="fas fa-dollar-sign"></i> $${data.top_category.sales.toLocaleString()}`;
+        }
+
+        async function loadHistoricalData() {
+            const response = await fetch('/api/historical-data');
+            const data = await response.json();
+
+            const ctx = document.getElementById('salesTrendChart').getContext('2d');
+            charts.salesTrend = new Chart(ctx, {
+                type: 'line',
+                data: {
+                    labels: data.dates.map(d => new Date(d).toLocaleDateString('en-US', {month: 'short', year: 'numeric'})),
+                    datasets: [
+                        {
+                            label: 'Actual Sales',
+                            data: data.sales,
+                            borderColor: '#667eea',
+                            backgroundColor: 'rgba(102, 126, 234, 0.1)',
+                            tension: 0.4,
+                            fill: true,
+                            borderWidth: 3
+                        },
+                        {
+                            label: '3-Month MA',
+                            data: data.moving_avg_3,
+                            borderColor: '#10b981',
+                            borderDash: [5, 5],
+                            tension: 0.4,
+                            fill: false,
+                            borderWidth: 2
+                        },
+                        {
+                            label: '6-Month MA',
+                            data: data.moving_avg_6,
+                            borderColor: '#f59e0b',
+                            borderDash: [5, 5],
+                            tension: 0.4,
+                            fill: false,
+                            borderWidth: 2
+                        }
+                    ]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: true,
+                    plugins: {
+                        legend: { display: true, position: 'top' },
+                        tooltip: {
+                            mode: 'index',
+                            intersect: false,
+                            callbacks: {
+                                label: (context) => context.dataset.label + ': $' + context.parsed.y.toLocaleString()
+                            }
+                        }
+                    },
+                    scales: {
+                        y: {
+                            beginAtZero: false,
+                            ticks: { callback: (value) => '$' + value.toLocaleString() }
+                        }
+                    }
+                }
+            });
+
+            // Sales vs Profit comparison
+            const ctx2 = document.getElementById('salesProfitChart').getContext('2d');
+            const recentMonths = data.dates.slice(-6);
+            const recentSales = data.sales.slice(-6);
+            const recentProfit = data.profit.slice(-6);
+
+            charts.salesProfit = new Chart(ctx2, {
+                type: 'bar',
+                data: {
+                    labels: recentMonths.map(d => new Date(d).toLocaleDateString('en-US', {month: 'short'})),
+                    datasets: [
+                        {
+                            label: 'Sales',
+                            data: recentSales,
+                            backgroundColor: 'rgba(102, 126, 234, 0.8)'
+                        },
+                        {
+                            label: 'Profit',
+                            data: recentProfit,
+                            backgroundColor: 'rgba(16, 185, 129, 0.8)'
+                        }
+                    ]
+                },
+                options: {
+                    responsive: true,
+                    plugins: {
+                        legend: { display: true },
+                        tooltip: {
+                            callbacks: {
+                                label: (context) => context.dataset.label + ': $' + context.parsed.y.toLocaleString()
+                            }
+                        }
+                    },
+                    scales: {
+                        y: { ticks: { callback: (value) => '$' + value.toLocaleString() } }
+                    }
+                }
+            });
+        }
+
+        async function loadCategoryData() {
+            const response = await fetch('/api/category-analysis');
+            const data = await response.json();
+
+            const ctx = document.getElementById('categoryChart').getContext('2d');
+            charts.category = new Chart(ctx, {
+                type: 'doughnut',
+                data: {
+                    labels: data.categories,
+                    datasets: [{
+                        data: data.sales,
+                        backgroundColor: ['#667eea', '#764ba2', '#f59e0b', '#10b981']
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    plugins: {
+                        legend: { position: 'bottom' },
+                        tooltip: {
+                            callbacks: {
+                                label: (context) => context.label + ': $' + context.parsed.toLocaleString()
+                            }
+                        }
+                    }
+                }
+            });
+        }
+
+        async function loadRegionData() {
+            const response = await fetch('/api/region-analysis');
+            const data = await response.json();
+
+            const ctx = document.getElementById('regionChart').getContext('2d');
+            charts.region = new Chart(ctx, {
+                type: 'bar',
+                data: {
+                    labels: data.regions,
+                    datasets: [{
+                        label: 'Sales by Region',
+                        data: data.sales,
+                        backgroundColor: ['#667eea', '#10b981', '#f59e0b', '#ef4444']
+                    }]
+                },
+                options: {
+                    indexAxis: 'y',
+                    responsive: true,
+                    plugins: {
+                        legend: { display: false },
+                        tooltip: {
+                            callbacks: {
+                                label: (context) => 'Sales: $' + context.parsed.x.toLocaleString()
+                            }
+                        }
+                    },
+                    scales: {
+                        x: { ticks: { callback: (value) => '$' + value.toLocaleString() } }
+                    }
+                }
+            });
+        }
+
+        async function loadMonthlyPerformance() {
+            const response = await fetch('/api/monthly-performance');
+            const data = await response.json();
+
+            const tbody = document.getElementById('tableBody');
+            tbody.innerHTML = '';
+
+            for (let i = 0; i < data.months.length; i++) {
+                const row = tbody.insertRow();
+                row.innerHTML = `
+                    <td><strong>${data.months[i]}</strong></td>
+                    <td>$${data.sales[i].toLocaleString()}</td>
+                    <td>$${data.profit[i].toLocaleString()}</td>
+                    <td>${data.quantity[i].toLocaleString()}</td>
+                    <td>${data.discount[i]}%</td>
+                `;
+            }
+        }
+
+        async function exportReport() {
+            try {
+                const response = await fetch('/api/export-report');
+                const data = await response.json();
+                
+                const blob = new Blob([data.data], { type: 'text/csv' });
+                const url = window.URL.createObjectURL(blob);
+                const a = document.createElement('a');
+                a.href = url;
+                a.download = data.filename;
+                a.click();
+            } catch (error) {
+                alert('Error exporting report');
+            }
+        }
+    </script>
+</body>
+</html>
